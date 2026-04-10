@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Facturación Profesional</title>
+    <style>
+        /* CSS TOTAL */
+        :root {
+            --primary: #2563eb;
+            --danger: #dc2626;
+            --success: #059669;
+            --gray: #f3f4f6;
+        }
+
+        body { font-family: sans-serif; background: var(--gray); padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: auto; }
+        
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        
+        .grid-inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 10px; }
+        input { padding: 10px; border: 1px solid #ccc; border-radius: 5px; width: 100%; box-sizing: border-box; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { background: #eee; padding: 10px; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-add { background: var(--primary); color: white; margin-top: 10px; }
+        .btn-del { background: var(--danger); color: white; }
+        .btn-print { background: var(--success); color: white; width: 100%; font-size: 1.2rem; margin-top: 10px; }
+        .btn:hover { opacity: 0.8; }
+
+        /* VISTA DE FACTURA (OCULTA EN PANTALLA) */
+        #factura-recibo {
+            display: none;
+            background: white;
+            padding: 50px;
+        }
+
+        @media print {
+            .container { display: none !important; } /* Oculta el formulario */
+            #factura-recibo { display: block !important; } /* Muestra solo la factura */
+            body { background: white; }
+        }
+
+        .text-right { text-align: right; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Generador de Facturas</h1>
+
+        <div class="card">
+            <h3>Datos del Cliente</h3>
+            <div class="grid-inputs">
+                <input type="text" id="input-nombre" placeholder="Nombre del Cliente">
+                <input type="text" id="input-ruc" placeholder="RUC o CI">
+                <input type="date" id="input-fecha">
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Detalle de Productos</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Descripción</th>
+                        <th style="width: 80px;">Cant.</th>
+                        <th style="width: 120px;">Precio</th>
+                        <th>Subtotal</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-cuerpo">
+                    </tbody>
+            </table>
+            <button class="btn btn-add" onclick="agregarFila()">+ Agregar Producto</button>
+        </div>
+
+        <button class="btn btn-print" onclick="prepararEImprimir()">Imprimir Factura (PDF)</button>
+    </div>
+
+    <div id="factura-recibo">
+        <div style="display: flex; justify-content: space-between;">
+            <div>
+                <h1 style="color: var(--primary); margin:0;">MI EMPRESA S.A.</h1>
+                <p>Asunción, Paraguay</p>
+            </div>
+            <div class="text-right">
+                <h2>FACTURA</h2>
+                <p>Fecha: <span id="p-fecha"></span></p>
+            </div>
+        </div>
+        <hr>
+        <p><strong>Cliente:</strong> <span id="p-nombre"></span></p>
+        <p><strong>RUC/CI:</strong> <span id="p-ruc"></span></p>
+        
+        <table style="margin-top: 30px;">
+            <thead>
+                <tr style="border-bottom: 2px solid #333;">
+                    <th>Descripción</th>
+                    <th class="text-right">Cant.</th>
+                    <th class="text-right">Precio</th>
+                    <th class="text-right">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody id="p-detalle"></tbody>
+        </table>
+
+        <div class="text-right" style="margin-top: 20px; font-size: 1.2rem;">
+            <p>Subtotal: <span id="p-subtotal">0</span></p>
+            <p>IVA (10%): <span id="p-iva">0</span></p>
+            <p><strong>TOTAL FINAL: <span id="p-total">0</span></strong></p>
+        </div>
+    </div>
+
+    <script>
+        // LÓGICA JAVASCRIPT
+        function agregarFila() {
+            const tbody = document.getElementById('tabla-cuerpo');
+            const fila = document.createElement('tr');
+            
+            fila.innerHTML = `
+                <td><input type="text" class="desc" placeholder="Producto..."></td>
+                <td><input type="number" class="cant" value="1" min="1" oninput="recalcular()"></td>
+                <td><input type="number" class="precio" value="0" min="0" oninput="recalcular()"></td>
+                <td class="subtotal-valor">0.00</td>
+                <td><button class="btn btn-del" onclick="this.parentElement.parentElement.remove(); recalcular();">Eliminar</button></td>
+            `;
+            
+            tbody.appendChild(fila);
+        }
+
+        function recalcular() {
+            const filas = document.querySelectorAll('#tabla-cuerpo tr');
+            let granSubtotal = 0;
+
+            filas.forEach(fila => {
+                const c = parseFloat(fila.querySelector('.cant').value) || 0;
+                const p = parseFloat(fila.querySelector('.precio').value) || 0;
+                const sub = c * p;
+                
+                fila.querySelector('.subtotal-valor').innerText = sub.toFixed(2);
+                granSubtotal += sub;
+            });
+
+            // Estos son solo cálculos internos
+            return granSubtotal;
+        }
+
+        function prepararEImprimir() {
+            // 1. Sincronizar datos de texto
+            document.getElementById('p-nombre').innerText = document.getElementById('input-nombre').value || "---";
+            document.getElementById('p-ruc').innerText = document.getElementById('input-ruc').value || "---";
+            document.getElementById('p-fecha').innerText = document.getElementById('input-fecha').value || "---";
+
+            // 2. Sincronizar tabla de productos
+            const detalleOriginal = document.querySelectorAll('#tabla-cuerpo tr');
+            const tablaDestino = document.getElementById('p-detalle');
+            tablaDestino.innerHTML = "";
+            
+            let totalGeneral = 0;
+
+            detalleOriginal.forEach(fila => {
+                const d = fila.querySelector('.desc').value;
+                const c = fila.querySelector('.cant').value;
+                const p = parseFloat(fila.querySelector('.precio').value).toFixed(2);
+                const s = (c * p).toFixed(2);
+
+                if(d !== "") {
+                    totalGeneral += parseFloat(s);
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${d}</td>
+                        <td class="text-right">${c}</td>
+                        <td class="text-right">${p}</td>
+                        <td class="text-right">${s}</td>
+                    `;
+                    tablaDestino.appendChild(tr);
+                }
+            });
+
+            // 3. Totales finales
+            const iva = totalGeneral * 0.10;
+            document.getElementById('p-subtotal').innerText = (totalGeneral - iva).toFixed(2);
+            document.getElementById('p-iva').innerText = iva.toFixed(2);
+            document.getElementById('p-total').innerText = totalGeneral.toFixed(2);
+
+            // 4. Lanzar impresión
+            window.print();
+        }
+
+        // Crear una fila al inicio automáticamente
+        window.onload = agregarFila;
+    </script>
+</body>
+</html>

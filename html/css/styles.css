@@ -1,0 +1,98 @@
+:root {
+    --primary: #2563eb;
+    --danger: #dc2626;
+    --gray: #f3f4f6;
+    --text: #1f2937;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--gray);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.grid-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 15px;
+}
+
+input {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+}
+
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn-add { background: var(--primary); color: white; }
+.btn-print { background: #059669; color: white; width: 100%; font-size: 1.1rem; }
+.btn-del { background: var(--danger); color: white; padding: 5px 10px; }
+
+/* ESTILOS DE FACTURA REAL (PARA IMPRESIÓN) */
+#factura {
+    background: white;
+    padding: 40px;
+    width: 800px;
+    margin: auto;
+    display: none; /* Oculto en pantalla */
+}
+
+.invoice-header { display: flex; justify-content: space-between; align-items: center; }
+.invoice-totals { text-align: right; margin-top: 20px; font-size: 1.2rem; }
+.text-right { text-align: right; }
+
+/* LÓGICA DE IMPRESIÓN */
+@media print {
+    .no-print { display: none !important; }
+    #factura { display: block !important; }
+    
+    body { background: white; padding: 0; }
+    
+    body * {
+        visibility: hidden;
+    }
+    #factura, #factura * {
+        visibility: visible;
+    }
+    #factura {
+        position: absolute;
+        left: 0;
+        top: 0;
+    }
+}
